@@ -48,6 +48,17 @@ const CATEGORY_MERGE_MAP: Record<string, string> = {
   虚拟资产: '其他',
 }
 
+/** 首次访问：浏览器语言为中文 → 中文+CNY，否则英文+USD */
+export function detectBrowserDefaults(): Pick<AppSettings, 'language' | 'currency'> {
+  const langs = typeof navigator !== 'undefined'
+    ? [navigator.language, ...(navigator.languages ?? [])]
+    : []
+  const isZh = langs.some((l) => l.toLowerCase().startsWith('zh'))
+  return isZh
+    ? { language: 'zh-CN', currency: 'CNY' }
+    : { language: 'en-US', currency: 'USD' }
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'main',
   currency: 'CNY',
@@ -156,7 +167,25 @@ async function runSeedData(): Promise<void> {
 
     const settings = await db.settings.get('main')
     if (!settings) {
-      await db.settings.put(DEFAULT_SETTINGS)
+      const browser = detectBrowserDefaults()
+      await db.settings.put({
+        ...DEFAULT_SETTINGS,
+        language: browser.language,
+        currency: browser.currency,
+      })
+    } else {
+      // 旧数据缺 language 时按浏览器补全一次
+      const patch: Partial<AppSettings> = {}
+      if (!settings.language) {
+        const browser = detectBrowserDefaults()
+        patch.language = browser.language
+        if (!settings.currency || settings.currency === 'CNY') {
+          patch.currency = browser.currency
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        await db.settings.put({ ...settings, ...patch, id: 'main' })
+      }
     }
   })
 }
