@@ -29,6 +29,8 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_CF_BEACON_TOKEN: ${{ secrets.VITE_CF_BEACON_TOKEN }}
 
       - uses: actions/configure-pages@v4
 
