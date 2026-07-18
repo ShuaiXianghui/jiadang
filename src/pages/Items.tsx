@@ -5,25 +5,11 @@ import { Plus, Search } from 'lucide-react'
 import { db } from '@/lib/db'
 import { calcItemMetrics } from '@/lib/calc'
 import type { ItemStatus, SortField } from '@/types'
+import { useI18n } from '@/i18n'
 import { ItemCard } from '@/components/ItemCard'
 import { Button } from '@/components/ui/Button'
 import { Empty } from '@/components/ui/Empty'
 import { cn } from '@/lib/utils'
-
-const statusTabs: { value: ItemStatus | 'all'; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'active', label: '服役中' },
-  { value: 'retired', label: '已退役' },
-  { value: 'sold', label: '已卖出' },
-]
-
-const sortOptions: { value: SortField; label: string }[] = [
-  { value: 'dailyCost', label: '日均成本' },
-  { value: 'purchasePrice', label: '购入价' },
-  { value: 'purchaseDate', label: '购买日' },
-  { value: 'daysHeld', label: '持有天数' },
-  { value: 'name', label: '名称' },
-]
 
 export function Items() {
   const items = useLiveQuery(() => db.items.toArray(), []) ?? []
@@ -32,6 +18,22 @@ export function Items() {
     () => new Map(categories.map((c) => [c.id, c])),
     [categories],
   )
+  const { t } = useI18n()
+
+  const statusTabs: { value: ItemStatus | 'all'; label: string }[] = [
+    { value: 'all', label: t('items.status.all') },
+    { value: 'active', label: t('status.active') },
+    { value: 'retired', label: t('status.retired') },
+    { value: 'sold', label: t('status.sold') },
+  ]
+
+  const sortOptions: { value: SortField; label: string }[] = [
+    { value: 'dailyCost', label: t('items.sort.dailyCost') },
+    { value: 'purchasePrice', label: t('items.sort.purchasePrice') },
+    { value: 'purchaseDate', label: t('items.sort.purchaseDate') },
+    { value: 'daysHeld', label: t('items.sort.daysHeld') },
+    { value: 'name', label: t('items.sort.name') },
+  ]
 
   const [status, setStatus] = useState<ItemStatus | 'all'>('all')
   const [categoryId, setCategoryId] = useState('all')
@@ -71,7 +73,7 @@ export function Items() {
           cmp = ma.daysHeld - mb.daysHeld
           break
         case 'name':
-          cmp = a.name.localeCompare(b.name, 'zh-CN')
+          cmp = a.name.localeCompare(b.name)
           break
       }
       return sortAsc ? cmp : -cmp
@@ -83,13 +85,13 @@ export function Items() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold">物品</h2>
-          <p className="text-sm text-zinc-500">共 {filtered.length} 件</p>
+          <h2 className="text-xl font-semibold">{t('items.title')}</h2>
+          <p className="text-sm text-zinc-500">{t('items.count', { count: filtered.length })}</p>
         </div>
         <Link to="/items/new">
           <Button size="sm">
             <Plus className="h-4 w-4" />
-            添加
+            {t('items.add')}
           </Button>
         </Link>
       </div>
@@ -100,7 +102,7 @@ export function Items() {
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索名称、标签、备注"
+            placeholder={t('items.searchPlaceholder')}
             className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
         </div>
@@ -128,7 +130,7 @@ export function Items() {
             onChange={(e) => setCategoryId(e.target.value)}
             className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           >
-            <option value="all">全部分类</option>
+            <option value="all">{t('items.allCategories')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -142,7 +144,7 @@ export function Items() {
           >
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value}>
-                按{o.label}
+                {t('items.sortBy', { label: o.label })}
               </option>
             ))}
           </select>
@@ -150,21 +152,21 @@ export function Items() {
             onClick={() => setSortAsc((v) => !v)}
             className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           >
-            {sortAsc ? '升序' : '降序'}
+            {sortAsc ? t('items.asc') : t('items.desc')}
           </button>
         </div>
       </div>
 
       {filtered.length === 0 ? (
         <Empty
-          title={items.length === 0 ? '还没有物品' : '没有匹配的物品'}
-          description={items.length === 0 ? '添加第一件家当吧' : '试试调整筛选条件'}
+          title={items.length === 0 ? t('items.emptyTitle') : t('items.noMatchTitle')}
+          description={items.length === 0 ? t('items.emptyDesc') : t('items.noMatchDesc')}
           action={
             items.length === 0 ? (
               <Link to="/items/new">
                 <Button>
                   <Plus className="h-4 w-4" />
-                  添加物品
+                  {t('items.emptyAction')}
                 </Button>
               </Link>
             ) : undefined

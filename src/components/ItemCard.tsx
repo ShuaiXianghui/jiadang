@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom'
 import type { Category, Item } from '@/types'
 import { calcItemMetrics } from '@/lib/calc'
 import { formatDailyCost, formatMoney } from '@/lib/utils'
+import { useI18n } from '@/i18n'
 import { ItemImage } from './ItemImage'
 import { StatusBadge } from './ui/Badge'
 
 export function ItemCard({ item, category }: { item: Item; category?: Category }) {
   const metrics = calcItemMetrics(item)
+  const { t, currency } = useI18n()
 
   return (
     <Link
@@ -28,17 +30,17 @@ export function ItemCard({ item, category }: { item: Item; category?: Category }
           <StatusBadge status={item.status} />
         </div>
         <p className="mt-0.5 text-xs text-zinc-500">
-          {category?.name ?? '未分类'} · 持有 {metrics.daysHeld} 天
+          {category?.name ?? t('item.uncategorized')} · {t('item.daysHeld', { count: metrics.daysHeld })}
         </p>
         <div className="mt-2 flex items-end justify-between">
           <div>
-            <p className="text-xs text-zinc-400">日均成本</p>
+            <p className="text-xs text-zinc-400">{t('item.dailyCost')}</p>
             <p className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatDailyCost(metrics.dailyCost)}
-              <span className="text-xs font-normal text-zinc-400">/天</span>
+              {formatDailyCost(metrics.dailyCost, currency)}
+              <span className="text-xs font-normal text-zinc-400">{t('item.perDay')}</span>
             </p>
           </div>
-          <p className="text-sm tabular-nums text-zinc-500">{formatMoney(item.purchasePrice)}</p>
+          <p className="text-sm tabular-nums text-zinc-500">{formatMoney(item.purchasePrice, currency)}</p>
         </div>
       </div>
     </Link>

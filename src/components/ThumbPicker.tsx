@@ -1,5 +1,6 @@
 import { groupThumbnails, type ThumbnailPreset } from '@/lib/thumbnails'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n'
 
 export function ThumbPicker({
   value,
@@ -9,16 +10,17 @@ export function ThumbPicker({
   onChange: (key: string) => void
 }) {
   const groups = groupThumbnails()
+  const { t } = useI18n()
 
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-        默认缩略图
-        <span className="ml-1 font-normal text-zinc-400">无照片时显示，输入名称会自动匹配</span>
+        {t('thumbPicker.title')}
+        <span className="ml-1 font-normal text-zinc-400">{t('thumbPicker.hint')}</span>
       </p>
       {[...groups.entries()].map(([group, presets]) => (
         <div key={group}>
-          <p className="mb-1.5 text-xs text-zinc-400">{group}</p>
+          <p className="mb-1.5 text-xs text-zinc-400">{t(`category.${group}` as Parameters<typeof t>[0])}</p>
           <div className="flex flex-wrap gap-2">
             {presets.map((p) => (
               <ThumbOption

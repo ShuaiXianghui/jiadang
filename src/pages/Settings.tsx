@@ -4,6 +4,8 @@ import { Download, Moon, Sun, Monitor, Upload } from 'lucide-react'
 import { db, getSettings, updateSettings } from '@/lib/db'
 import { downloadExport, importData } from '@/lib/export'
 import { useThemeStore } from '@/stores/theme'
+import { useI18n } from '@/i18n'
+import type { Locale, Currency } from '@/i18n'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -11,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export function Settings() {
   const { theme, setTheme } = useThemeStore()
+  const { t, locale, currency, setLocale, setCurrency } = useI18n()
   const itemCount = useLiveQuery(() => db.items.count(), []) ?? 0
   const [defaultDays, setDefaultDays] = useState('365')
   const [msg, setMsg] = useState('')
@@ -23,73 +26,127 @@ export function Settings() {
   async function saveDays() {
     const n = Number(defaultDays)
     if (!Number.isFinite(n) || n < 1) {
-      setMsg('预计天数无效')
+      setMsg(t('settings.invalidDays'))
       return
     }
     await updateSettings({ defaultExpectedDays: n })
-    setMsg('已保存默认预计天数')
+    setMsg(t('settings.daysSaved'))
   }
 
   async function handleExport() {
     await downloadExport()
-    setMsg('备份已下载（不含图片二进制）')
+    setMsg(t('settings.exported'))
   }
 
   async function handleImport(file: File | undefined, mode: 'replace' | 'merge') {
     if (!file) return
     try {
       const text = await file.text()
-      if (mode === 'replace' && !confirm('替换模式会清空现有物品与分类，确认？')) {
+      if (mode === 'replace' && !confirm(t('settings.confirmReplace'))) {
         return
       }
       const result = await importData(text, mode)
       setMsg(
         mode === 'replace'
-          ? `已导入 ${result.items} 件物品、${result.categories} 个分类`
-          : `合并新增 ${result.items} 件物品、${result.categories} 个分类`,
+          ? t('settings.imported', { items: result.items, categories: result.categories })
+          : t('settings.merged', { items: result.items, categories: result.categories }),
       )
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : '导入失败')
+      const msg = e instanceof Error ? e.message : t('settings.importFailed')
+      setMsg(msg)
     }
     if (fileRef.current) fileRef.current.value = ''
   }
 
   const themes = [
-    { value: 'light' as const, label: '浅色', icon: Sun },
-    { value: 'dark' as const, label: '深色', icon: Moon },
-    { value: 'system' as const, label: '跟随系统', icon: Monitor },
+    { value: 'light' as const, label: t('theme.light'), icon: Sun },
+    { value: 'dark' as const, label: t('theme.dark'), icon: Moon },
+    { value: 'system' as const, label: t('theme.system'), icon: Monitor },
+  ]
+
+  const locales: { value: Locale; label: string }[] = [
+    { value: 'zh-CN', label: t('lang.zhCN') },
+    { value: 'en-US', label: t('lang.enUS') },
+  ]
+
+  const currencies: { value: Currency; label: string }[] = [
+    { value: 'CNY', label: t('currency.cny') },
+    { value: 'USD', label: t('currency.usd') },
+    { value: 'EUR', label: t('currency.eur') },
+    { value: 'GBP', label: t('currency.gbp') },
+    { value: 'JPY', label: t('currency.jpy') },
   ]
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">设置</h2>
-        <p className="text-sm text-zinc-500">当前共 {itemCount} 件物品</p>
+        <h2 className="text-xl font-semibold">{t('settings.title')}</h2>
+        <p className="text-sm text-zinc-500">{t('settings.itemCount', { count: itemCount })}</p>
       </div>
 
       <Card className="space-y-3">
-        <h3 className="font-medium">外观</h3>
+        <h3 className="font-medium">{t('settings.appearance')}</h3>
         <div className="grid grid-cols-3 gap-2">
-          {themes.map((t) => (
+          {themes.map((ti) => (
             <button
-              key={t.value}
-              onClick={() => setTheme(t.value)}
+              key={ti.value}
+              onClick={() => setTheme(ti.value)}
               className={cn(
                 'flex flex-col items-center gap-1 rounded-xl border px-3 py-3 text-sm transition',
-                theme === t.value
+                theme === ti.value
                   ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                   : 'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800',
               )}
             >
-              <t.icon className="h-5 w-5" />
-              {t.label}
+              <ti.icon className="h-5 w-5" />
+              {ti.label}
             </button>
           ))}
         </div>
       </Card>
 
       <Card className="space-y-3">
-        <h3 className="font-medium">默认预计使用天数</h3>
+        <h3 className="font-medium">{t('settings.language')}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {locales.map((l) => (
+            <button
+              key={l.value}
+              onClick={() => setLocale(l.value)}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-sm transition',
+                locale === l.value
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800',
+              )}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <h3 className="font-medium">{t('settings.currency')}</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {currencies.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => setCurrency(c.value)}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-sm transition',
+                currency === c.value
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800',
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <h3 className="font-medium">{t('settings.defaultDays')}</h3>
         <div className="flex gap-2">
           <div className="flex-1">
             <Input
@@ -101,25 +158,23 @@ export function Settings() {
             />
           </div>
           <Button onClick={saveDays} className="self-end">
-            保存
+            {t('settings.save')}
           </Button>
         </div>
-        <p className="text-xs text-zinc-400">新建物品时的默认值，货币固定为人民币 ¥</p>
+        <p className="text-xs text-zinc-400">{t('settings.daysHint', { currency: currencies.find((c) => c.value === currency)?.label ?? currency })}</p>
       </Card>
 
       <Card className="space-y-3">
-        <h3 className="font-medium">数据备份</h3>
-        <p className="text-sm text-zinc-500">
-          数据保存在本机浏览器 IndexedDB。建议定期导出 JSON 备份。图片暂不包含在备份中。
-        </p>
+        <h3 className="font-medium">{t('settings.backup')}</h3>
+        <p className="text-sm text-zinc-500">{t('settings.backupHint')}</p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={handleExport}>
             <Download className="h-4 w-4" />
-            导出备份
+            {t('settings.export')}
           </Button>
           <Button variant="secondary" onClick={() => fileRef.current?.click()}>
             <Upload className="h-4 w-4" />
-            导入（替换）
+            {t('settings.import')}
           </Button>
           <input
             ref={fileRef}
@@ -132,13 +187,13 @@ export function Settings() {
       </Card>
 
       <Card>
-        <h3 className="font-medium">关于家当</h3>
+        <h3 className="font-medium">{t('settings.about')}</h3>
         <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-          物品的价值，不是它标价多少，而是它为你服务了多少天。
+          {t('settings.aboutText1')}
           <br />
-          买得贵用得久，就是最划算的投资。
+          {t('settings.aboutText2')}
         </p>
-        <p className="mt-3 text-xs text-zinc-400">版本 0.1.0 · 个人自用 · 本地优先</p>
+        <p className="mt-3 text-xs text-zinc-400">{t('settings.version')}</p>
       </Card>
 
       {msg && (

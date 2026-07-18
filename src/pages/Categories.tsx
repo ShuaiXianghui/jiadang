@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { db } from '@/lib/db'
 import { CATEGORY_GROUPS } from '@/lib/categories'
 import { generateId } from '@/lib/utils'
+import { useI18n } from '@/i18n'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -14,8 +15,8 @@ export function Categories() {
   const items = useLiveQuery(() => db.items.toArray(), []) ?? []
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const { t } = useI18n()
 
-  // 按名称去重展示，防止库内偶发重复
   const categories = useMemo(() => {
     const seen = new Set<string>()
     return rawCategories.filter((c) => {
@@ -30,7 +31,6 @@ export function Categories() {
     for (const i of items) {
       m.set(i.categoryId, (m.get(i.categoryId) ?? 0) + 1)
     }
-    // 把重复分类 id 的数量合并到保留的那条上（按名称）
     const nameToKeepId = new Map(categories.map((c) => [c.name, c.id]))
     for (const raw of rawCategories) {
       const keepId = nameToKeepId.get(raw.name)
@@ -60,20 +60,20 @@ export function Categories() {
 
     const custom = categories.filter((c) => !used.has(c.id))
     if (custom.length) {
-      sections.push({ title: '自定义', cats: custom })
+      sections.push({ title: t('categories.custom'), cats: custom })
     }
     return sections
-  }, [categories])
+  }, [categories, t])
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
     const n = name.trim()
     if (!n) {
-      setError('请输入分类名')
+      setError(t('categories.nameRequired'))
       return
     }
     if (categories.some((c) => c.name === n)) {
-      setError('分类已存在')
+      setError(t('categories.alreadyExists'))
       return
     }
     const maxSort = categories.reduce((m, c) => Math.max(m, c.sort), -1)
@@ -90,20 +90,18 @@ export function Categories() {
   async function handleDelete(id: string, catName: string) {
     const count = countMap.get(id) ?? 0
     if (count > 0) {
-      alert(`分类「${catName}」下还有 ${count} 件物品，无法删除`)
+      alert(t('categories.deleteBlocked', { name: catName, count }))
       return
     }
-    if (!confirm(`删除分类「${catName}」？`)) return
+    if (!confirm(t('categories.confirmDelete', { name: catName }))) return
     await db.categories.delete(id)
   }
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">分类管理</h2>
-        <p className="text-sm text-zinc-500">
-          六大类：数码 / 服饰 / 家居 / 出行 / 收藏 / 其他
-        </p>
+        <h2 className="text-xl font-semibold">{t('categories.title')}</h2>
+        <p className="text-sm text-zinc-500">{t('categories.subtitle')}</p>
       </div>
 
       <Card>
@@ -113,19 +111,19 @@ export function Categories() {
               id="catName"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="自定义分类名称"
+              placeholder={t('categories.placeholder')}
             />
           </div>
           <Button type="submit" className="shrink-0 self-end">
             <Plus className="h-4 w-4" />
-            添加
+            {t('categories.add')}
           </Button>
         </form>
         {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
       </Card>
 
       {categories.length === 0 ? (
-        <Empty title="暂无分类" />
+        <Empty title={t('categories.empty')} />
       ) : (
         <div className="space-y-5">
           {grouped.map((section) => (
@@ -140,7 +138,7 @@ export function Categories() {
                     <Card key={cat.id} className="flex items-center justify-between py-3">
                       <div>
                         <p className="font-medium">{cat.name}</p>
-                        <p className="text-xs text-zinc-400">{count} 件物品</p>
+                        <p className="text-xs text-zinc-400">{t('categories.itemCount', { count })}</p>
                       </div>
                       <Button
                         variant="ghost"

@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/lib/db'
 import { calcItemMetrics, calcSoldProfitLoss } from '@/lib/calc'
-import { formatDailyCost, formatMoney } from '@/lib/utils'
+import { formatDailyCost, formatDate, formatMoney } from '@/lib/utils'
+import { useI18n } from '@/i18n'
 import { Card } from '@/components/ui/Card'
 import { Empty } from '@/components/ui/Empty'
 import { ItemImage } from '@/components/ItemImage'
@@ -13,6 +14,7 @@ export function Sold() {
       () => db.items.where('status').equals('sold').reverse().sortBy('updatedAt'),
       [],
     ) ?? []
+  const { t, locale, currency } = useI18n()
 
   const totalPL = calcSoldProfitLoss(items)
   const totalPurchase = items.reduce((s, i) => s + i.purchasePrice, 0)
@@ -21,8 +23,8 @@ export function Sold() {
   if (items.length === 0) {
     return (
       <Empty
-        title="还没有卖出记录"
-        description="卖出物品后，这里会显示盈亏复盘"
+        title={t('sold.emptyTitle')}
+        description={t('sold.emptyDesc')}
       />
     )
   }
@@ -30,27 +32,27 @@ export function Sold() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">卖出复盘</h2>
-        <p className="text-sm text-zinc-500">东西卖了才算真正尘埃落定</p>
+        <h2 className="text-xl font-semibold">{t('sold.title')}</h2>
+        <p className="text-sm text-zinc-500">{t('sold.subtitle')}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
-          <p className="text-xs text-zinc-500">累计购入</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(totalPurchase)}</p>
+          <p className="text-xs text-zinc-500">{t('sold.totalPurchase')}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(totalPurchase, currency)}</p>
         </Card>
         <Card>
-          <p className="text-xs text-zinc-500">累计卖出</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(totalSell)}</p>
+          <p className="text-xs text-zinc-500">{t('sold.totalSell')}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(totalSell, currency)}</p>
         </Card>
         <Card>
-          <p className="text-xs text-zinc-500">总盈亏</p>
+          <p className="text-xs text-zinc-500">{t('sold.totalPL')}</p>
           <p
             className={`mt-1 text-xl font-semibold tabular-nums ${
               totalPL >= 0 ? 'text-emerald-600' : 'text-red-500'
             }`}
           >
-            {formatMoney(totalPL)}
+            {formatMoney(totalPL, currency)}
           </p>
         </Card>
       </div>
@@ -76,17 +78,20 @@ export function Sold() {
                         (m.profitLoss ?? 0) >= 0 ? 'text-emerald-600' : 'text-red-500'
                       }`}
                     >
-                      {formatMoney(m.profitLoss ?? 0)}
+                      {formatMoney(m.profitLoss ?? 0, currency)}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-500">
-                    购 {formatMoney(item.purchasePrice)} → 卖{' '}
-                    {formatMoney(item.sellPrice ?? 0)} · 持有 {m.daysHeld} 天
+                    {t('sold.itemPL', {
+                      purchase: formatMoney(item.purchasePrice, currency),
+                      sell: formatMoney(item.sellPrice ?? 0, currency),
+                      days: m.daysHeld,
+                    })}
                   </p>
                   <p className="mt-1 text-sm tabular-nums text-zinc-600 dark:text-zinc-300">
-                    真实日耗 {formatDailyCost(m.dailyCost)}/天
+                    {t('sold.realDaily', { cost: formatDailyCost(m.dailyCost, currency) })}
                     {item.sellDate && (
-                      <span className="text-zinc-400"> · {item.sellDate} 卖出</span>
+                      <span className="text-zinc-400"> · {t('sold.soldOn', { date: formatDate(item.sellDate, locale) })}</span>
                     )}
                   </p>
                 </div>

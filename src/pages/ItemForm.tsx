@@ -8,6 +8,7 @@ import { suggestCategoryName } from '@/lib/categories'
 import { suggestThumbKey } from '@/lib/thumbnails'
 import { generateId, todayIso } from '@/lib/utils'
 import type { Item } from '@/types'
+import { useI18n } from '@/i18n'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -22,6 +23,7 @@ export function ItemForm() {
   const navigate = useNavigate()
   const categories = useLiveQuery(() => db.categories.orderBy('sort').toArray(), []) ?? []
   const existing = useLiveQuery(() => (id ? db.items.get(id) : undefined), [id])
+  const { t } = useI18n()
 
   const [name, setName] = useState('')
   const [purchasePrice, setPurchasePrice] = useState('')
@@ -91,7 +93,7 @@ export function ItemForm() {
       setImageIds((prev) => [...prev, ...ids])
       setNewImageIds((prev) => [...prev, ...ids])
     } catch {
-      setError('图片处理失败，请换一张试试')
+      setError(t('form.imageError'))
     }
   }
 
@@ -109,23 +111,23 @@ export function ItemForm() {
     const price = Number(purchasePrice)
     const days = Number(expectedDays)
     if (!name.trim()) {
-      setError('请填写名称')
+      setError(t('form.nameRequired'))
       return
     }
     if (!Number.isFinite(price) || price < 0) {
-      setError('购入价无效')
+      setError(t('form.invalidPrice'))
       return
     }
     if (!purchaseDate) {
-      setError('请选择购买日期')
+      setError(t('form.dateRequired'))
       return
     }
     if (!categoryId) {
-      setError('请选择分类')
+      setError(t('form.categoryRequired'))
       return
     }
     if (!Number.isFinite(days) || days < 1) {
-      setError('预计使用天数至少为 1')
+      setError(t('form.invalidDays'))
       return
     }
 
@@ -173,17 +175,17 @@ export function ItemForm() {
         navigate(`/items/${item.id}`)
       }
     } catch {
-      setError('保存失败')
+      setError(t('form.saveFailed'))
     } finally {
       setSaving(false)
     }
   }
 
   if (isEdit && existing === undefined) {
-    return <p className="text-sm text-zinc-500">加载中…</p>
+    return <p className="text-sm text-zinc-500">{t('app.loading')}</p>
   }
   if (isEdit && existing === null) {
-    return <p className="text-sm text-red-500">物品不存在</p>
+    return <p className="text-sm text-red-500">{t('detail.notFound')}</p>
   }
 
   return (
@@ -194,20 +196,20 @@ export function ItemForm() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
         </Link>
-        <h2 className="text-xl font-semibold">{isEdit ? '编辑物品' : '添加物品'}</h2>
+        <h2 className="text-xl font-semibold">{isEdit ? t('form.editTitle') : t('form.addTitle')}</h2>
       </div>
 
       <Card>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">图片</p>
+            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">{t('form.image')}</p>
             <div className="flex flex-wrap gap-2">
               {imageIds.length === 0 && (
                 <ItemImage
                   thumbKey={thumbKey}
                   name={name}
                   className="h-20 w-20 rounded-xl"
-                  alt="预览"
+                  alt={t('form.preview')}
                 />
               )}
               {imageIds.map((imgId) => (
@@ -224,7 +226,7 @@ export function ItemForm() {
               ))}
               <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 text-zinc-400 hover:border-emerald-500 hover:text-emerald-600 dark:border-zinc-600">
                 <ImagePlus className="h-5 w-5" />
-                <span className="mt-1 text-[10px]">上传</span>
+                <span className="mt-1 text-[10px]">{t('form.upload')}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -238,10 +240,10 @@ export function ItemForm() {
 
           <Input
             id="name"
-            label="名称"
+            label={t('form.name')}
             value={name}
             onChange={(e) => applyNameSuggestions(e.target.value)}
-            placeholder="例如 iPhone 15 Pro / 汽车"
+            placeholder={t('form.namePlaceholder')}
             required
           />
 
@@ -255,18 +257,18 @@ export function ItemForm() {
           <div className="grid grid-cols-2 gap-3">
             <Input
               id="price"
-              label="购入价 (¥)"
+              label={t('form.priceLabel')}
               type="number"
               min={0}
               step="0.01"
               value={purchasePrice}
               onChange={(e) => setPurchasePrice(e.target.value)}
-              placeholder="0.00"
+              placeholder={t('form.pricePlaceholder')}
               required
             />
             <Input
               id="date"
-              label="购买日期"
+              label={t('form.purchaseDate')}
               type="date"
               value={purchaseDate}
               max={todayIso()}
@@ -276,7 +278,7 @@ export function ItemForm() {
           </div>
           <Select
             id="category"
-            label="分类"
+            label={t('form.category')}
             value={categoryId}
             onChange={(e) => {
               setCategoryId(e.target.value)
@@ -286,7 +288,7 @@ export function ItemForm() {
           />
           <Input
             id="expectedDays"
-            label="预计使用天数"
+            label={t('form.expectedDays')}
             type="number"
             min={1}
             value={expectedDays}
@@ -294,23 +296,23 @@ export function ItemForm() {
           />
           <Input
             id="tags"
-            label="标签"
+            label={t('form.tags')}
             value={tags}
             onChange={(e) => setTags(e.target.value)}
-            placeholder="用逗号分隔，如 数码, 主力机"
+            placeholder={t('form.tagsPlaceholder')}
           />
           <Textarea
             id="note"
-            label="备注"
+            label={t('form.note')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="可选"
+            placeholder={t('form.notePlaceholder')}
           />
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 
           <Button type="submit" className="w-full" disabled={saving}>
-            {saving ? '保存中…' : isEdit ? '保存修改' : '添加'}
+            {saving ? t('form.saving') : isEdit ? t('form.saveEdit') : t('form.saveAdd')}
           </Button>
         </form>
       </Card>

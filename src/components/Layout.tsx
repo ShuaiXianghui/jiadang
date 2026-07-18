@@ -1,16 +1,19 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { BarChart3, History, LayoutGrid, Package, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-const nav = [
-  { to: '/', label: '看板', icon: BarChart3, end: true },
-  { to: '/items', label: '物品', icon: Package },
-  { to: '/sold', label: '复盘', icon: History },
-  { to: '/categories', label: '分类', icon: LayoutGrid },
-  { to: '/settings', label: '设置', icon: Settings },
-]
+import { useI18n } from '@/i18n'
 
 export function Layout() {
+  const { t } = useI18n()
+
+  const nav = [
+    { to: '/', label: t('nav.dashboard'), icon: BarChart3, end: true },
+    { to: '/items', label: t('nav.items'), icon: Package },
+    { to: '/sold', label: t('nav.review'), icon: History },
+    { to: '/categories', label: t('nav.categories'), icon: LayoutGrid },
+    { to: '/settings', label: t('nav.settings'), icon: Settings },
+  ]
+
   return (
     <div className="min-h-dvh bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
       <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
@@ -20,8 +23,8 @@ export function Layout() {
               家
             </div>
             <div>
-              <h1 className="text-base font-semibold leading-tight">家当</h1>
-              <p className="text-[10px] leading-none text-zinc-400">算清每一件的日均成本</p>
+              <h1 className="text-base font-semibold leading-tight">{t('app.title')}</h1>
+              <p className="text-[10px] leading-none text-zinc-400">{t('app.subtitle')}</p>
             </div>
           </div>
           <nav className="hidden items-center gap-1 sm:flex">

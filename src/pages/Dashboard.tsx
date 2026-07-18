@@ -16,6 +16,7 @@ import {
   countByStatus,
 } from '@/lib/calc'
 import { formatDailyCost, formatMoney } from '@/lib/utils'
+import { useI18n } from '@/i18n'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Empty } from '@/components/ui/Empty'
@@ -26,6 +27,7 @@ const COLORS = ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#64748b'
 export function Dashboard() {
   const items = useLiveQuery(() => db.items.toArray(), []) ?? []
   const categories = useLiveQuery(() => db.categories.orderBy('sort').toArray(), []) ?? []
+  const { t, currency } = useI18n()
 
   const netWorth = calcNetWorth(items)
   const todayDaily = calcTodayTotalDaily(items)
@@ -51,13 +53,13 @@ export function Dashboard() {
   if (items.length === 0) {
     return (
       <Empty
-        title="还没有家当"
-        description="录入第一件物品，开始算清日均成本"
+        title={t('dashboard.emptyTitle')}
+        description={t('dashboard.emptyDesc')}
         action={
           <Link to="/items/new">
             <Button>
               <Plus className="h-4 w-4" />
-              添加物品
+              {t('dashboard.addItem')}
             </Button>
           </Link>
         }
@@ -69,13 +71,13 @@ export function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold">资产看板</h2>
-          <p className="text-sm text-zinc-500">像管理公司一样管理生活</p>
+          <h2 className="text-xl font-semibold">{t('dashboard.title')}</h2>
+          <p className="text-sm text-zinc-500">{t('dashboard.subtitle')}</p>
         </div>
         <Link to="/items/new">
           <Button size="sm">
             <Plus className="h-4 w-4" />
-            添加
+            {t('dashboard.add')}
           </Button>
         </Link>
       </div>
@@ -84,38 +86,38 @@ export function Dashboard() {
         <Card className="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white border-0">
           <div className="flex items-center gap-2 text-emerald-100">
             <Wallet className="h-4 w-4" />
-            <span className="text-sm">在役净值</span>
+            <span className="text-sm">{t('dashboard.netWorth')}</span>
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums">{formatMoney(netWorth)}</p>
-          <p className="mt-1 text-xs text-emerald-100">{statusCount.active} 件服役中</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums">{formatMoney(netWorth, currency)}</p>
+          <p className="mt-1 text-xs text-emerald-100">{t('dashboard.activeCount', { count: statusCount.active })}</p>
         </Card>
         <Card>
           <div className="flex items-center gap-2 text-zinc-500">
             <TrendingDown className="h-4 w-4" />
-            <span className="text-sm">今日总日耗</span>
+            <span className="text-sm">{t('dashboard.todayDaily')}</span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-sky-600 dark:text-sky-400">
-            {formatDailyCost(todayDaily)}
+            {formatDailyCost(todayDaily, currency)}
           </p>
-          <p className="mt-1 text-xs text-zinc-400">所有在役物品合计</p>
+          <p className="mt-1 text-xs text-zinc-400">{t('dashboard.todayDailyDesc')}</p>
         </Card>
         <Card>
-          <p className="text-sm text-zinc-500">已退役</p>
+          <p className="text-sm text-zinc-500">{t('dashboard.retired')}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums">{statusCount.retired}</p>
-          <p className="mt-1 text-xs text-zinc-400">件</p>
+          <p className="mt-1 text-xs text-zinc-400">{t('dashboard.unit')}</p>
         </Card>
         <Card>
-          <p className="text-sm text-zinc-500">已卖出</p>
+          <p className="text-sm text-zinc-500">{t('dashboard.sold')}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums">{statusCount.sold}</p>
-          <p className="mt-1 text-xs text-zinc-400">件</p>
+          <p className="mt-1 text-xs text-zinc-400">{t('dashboard.unit')}</p>
         </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-4 font-medium">分类资产占比</h3>
+          <h3 className="mb-4 font-medium">{t('dashboard.categoryBreakdown')}</h3>
           {catStats.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-400">暂无在役资产</p>
+            <p className="py-8 text-center text-sm text-zinc-400">{t('dashboard.noActiveAssets')}</p>
           ) : (
             <div className="flex items-center gap-4">
               <div className="h-48 w-48 shrink-0">
@@ -134,7 +136,7 @@ export function Dashboard() {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) => formatMoney(Number(value ?? 0))}
+                      formatter={(value) => formatMoney(Number(value ?? 0), currency)}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -151,7 +153,7 @@ export function Dashboard() {
                       <span className="text-zinc-400">({c.count})</span>
                     </span>
                     <span className="tabular-nums text-zinc-600 dark:text-zinc-300">
-                      {formatMoney(c.value)}
+                      {formatMoney(c.value, currency)}
                     </span>
                   </li>
                 ))}
@@ -163,12 +165,12 @@ export function Dashboard() {
         <div className="space-y-4">
           <Card>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-medium text-emerald-700 dark:text-emerald-400">最划算</h3>
-              <span className="text-xs text-zinc-400">日均最低</span>
+              <h3 className="font-medium text-emerald-700 dark:text-emerald-400">{t('dashboard.bestValue')}</h3>
+              <span className="text-xs text-zinc-400">{t('dashboard.lowestDaily')}</span>
             </div>
             <div className="space-y-2">
               {best.length === 0 ? (
-                <p className="text-sm text-zinc-400">暂无数据</p>
+                <p className="text-sm text-zinc-400">{t('empty.default')}</p>
               ) : (
                 best.map(({ item, metrics }) => (
                   <Link
@@ -178,7 +180,7 @@ export function Dashboard() {
                   >
                     <span className="truncate">{item.name}</span>
                     <span className="shrink-0 tabular-nums text-emerald-600">
-                      {formatDailyCost(metrics.dailyCost)}/天
+                      {t('dashboard.perDay', { cost: formatDailyCost(metrics.dailyCost, currency) })}
                     </span>
                   </Link>
                 ))
@@ -187,12 +189,12 @@ export function Dashboard() {
           </Card>
           <Card>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-medium text-amber-700 dark:text-amber-400">最吃灰</h3>
-              <span className="text-xs text-zinc-400">日均最高</span>
+              <h3 className="font-medium text-amber-700 dark:text-amber-400">{t('dashboard.worstValue')}</h3>
+              <span className="text-xs text-zinc-400">{t('dashboard.highestDaily')}</span>
             </div>
             <div className="space-y-2">
               {worst.length === 0 ? (
-                <p className="text-sm text-zinc-400">暂无数据</p>
+                <p className="text-sm text-zinc-400">{t('empty.default')}</p>
               ) : (
                 worst.map(({ item, metrics }) => (
                   <Link
@@ -202,7 +204,7 @@ export function Dashboard() {
                   >
                     <span className="truncate">{item.name}</span>
                     <span className="shrink-0 tabular-nums text-amber-600">
-                      {formatDailyCost(metrics.dailyCost)}/天
+                      {t('dashboard.perDay', { cost: formatDailyCost(metrics.dailyCost, currency) })}
                     </span>
                   </Link>
                 ))
@@ -214,12 +216,12 @@ export function Dashboard() {
 
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-medium">最近在役</h3>
+          <h3 className="font-medium">{t('dashboard.recentActive')}</h3>
           <Link
             to="/items"
             className="flex items-center gap-1 text-sm text-emerald-600 hover:underline"
           >
-            全部 <ArrowRight className="h-3.5 w-3.5" />
+            {t('dashboard.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

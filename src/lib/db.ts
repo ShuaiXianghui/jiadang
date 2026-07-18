@@ -51,6 +51,7 @@ const CATEGORY_MERGE_MAP: Record<string, string> = {
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'main',
   currency: 'CNY',
+  language: 'zh-CN',
   theme: 'system',
   defaultExpectedDays: 365,
 }

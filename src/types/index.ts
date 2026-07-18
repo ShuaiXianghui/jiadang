@@ -38,7 +38,8 @@ export interface ItemImage {
 
 export interface AppSettings {
   id: string
-  currency: 'CNY'
+  currency: 'CNY' | 'USD' | 'EUR' | 'GBP' | 'JPY'
+  language: 'zh-CN' | 'en-US'
   theme: 'light' | 'dark' | 'system'
   defaultExpectedDays: number
 }

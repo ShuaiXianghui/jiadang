@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ensureSeedData } from '@/lib/db'
 import { useThemeStore } from '@/stores/theme'
+import { I18nProvider } from '@/i18n'
 import { Layout } from '@/components/Layout'
 import { Dashboard } from '@/pages/Dashboard'
 import { Items } from '@/pages/Items'
@@ -22,26 +23,28 @@ export default function App() {
   if (!ready) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-zinc-50 text-zinc-500 dark:bg-zinc-950">
-        加载中…
+        Loading…
       </div>
     )
   }
 
   return (
-    <HashRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="items" element={<Items />} />
-          <Route path="items/new" element={<ItemForm />} />
-          <Route path="items/:id" element={<ItemDetail />} />
-          <Route path="items/:id/edit" element={<ItemForm />} />
-          <Route path="sold" element={<Sold />} />
-          <Route path="categories" element={<Categories />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+    <I18nProvider>
+      <HashRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="items" element={<Items />} />
+            <Route path="items/new" element={<ItemForm />} />
+            <Route path="items/:id" element={<ItemDetail />} />
+            <Route path="items/:id/edit" element={<ItemForm />} />
+            <Route path="sold" element={<Sold />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+    </I18nProvider>
   )
 }
