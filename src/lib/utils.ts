@@ -2,6 +2,9 @@ import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { format as formatDateFns } from 'date-fns'
 import { enUS, zhCN } from 'date-fns/locale'
+import { parseIsoDate } from './date'
+
+export { todayIso, parseIsoDate } from './date'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -47,17 +50,4 @@ export function formatDate(iso: string, locale: LocaleCode = 'zh-CN'): string {
   const fmt = locale === 'en-US' ? 'MMM d, yyyy' : 'yyyy-MM-dd'
   const loc = locale === 'en-US' ? enUS : zhCN
   return formatDateFns(date, fmt, { locale: loc })
-}
-
-export function todayIso(): string {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-export function parseIsoDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
 }

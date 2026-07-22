@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
 import { db } from '@/lib/db'
-import { CATEGORY_GROUPS } from '@/lib/categories'
+import { CATEGORY_GROUPS, categoryLabel, isDefaultCategoryName } from '@/lib/categories'
 import { generateId } from '@/lib/utils'
 import { useI18n } from '@/i18n'
 import { Button } from '@/components/ui/Button'
@@ -55,7 +55,7 @@ export function Categories() {
         .map((n) => byName.get(n))
         .filter((c): c is NonNullable<typeof c> => Boolean(c))
       cats.forEach((c) => used.add(c.id))
-      if (cats.length) sections.push({ title: g.title, cats })
+      if (cats.length) sections.push({ title: t(g.titleKey), cats })
     }
 
     const custom = categories.filter((c) => !used.has(c.id))
@@ -72,7 +72,7 @@ export function Categories() {
       setError(t('categories.nameRequired'))
       return
     }
-    if (categories.some((c) => c.name === n)) {
+    if (categories.some((c) => c.name === n || categoryLabel(c.name, t) === n)) {
       setError(t('categories.alreadyExists'))
       return
     }
@@ -88,12 +88,14 @@ export function Categories() {
   }
 
   async function handleDelete(id: string, catName: string) {
+    if (isDefaultCategoryName(catName)) return
+    const display = categoryLabel(catName, t)
     const count = countMap.get(id) ?? 0
     if (count > 0) {
-      alert(t('categories.deleteBlocked', { name: catName, count }))
+      alert(t('categories.deleteBlocked', { name: display, count }))
       return
     }
-    if (!confirm(t('categories.confirmDelete', { name: catName }))) return
+    if (!confirm(t('categories.confirmDelete', { name: display }))) return
     await db.categories.delete(id)
   }
 
@@ -134,19 +136,22 @@ export function Categories() {
               <div className="space-y-2">
                 {section.cats.map((cat) => {
                   const count = countMap.get(cat.id) ?? 0
+                  const isDefault = isDefaultCategoryName(cat.name)
                   return (
                     <Card key={cat.id} className="flex items-center justify-between py-3">
                       <div>
-                        <p className="font-medium">{cat.name}</p>
+                        <p className="font-medium">{categoryLabel(cat.name, t)}</p>
                         <p className="text-xs text-zinc-400">{t('categories.itemCount', { count })}</p>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(cat.id, cat.name)}
-                      >
-                        <Trash2 className="h-4 w-4 text-red-500" />
-                      </Button>
+                      {!isDefault && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(cat.id, cat.name)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      )}
                     </Card>
                   )
                 })}

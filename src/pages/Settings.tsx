@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Moon, Sun, Monitor, Upload } from 'lucide-react'
+import { Download, Moon, Sun, Monitor, Upload, DownloadCloud } from 'lucide-react'
 import { db, getSettings, updateSettings } from '@/lib/db'
 import { downloadExport, importData } from '@/lib/export'
 import { useThemeStore } from '@/stores/theme'
@@ -11,16 +11,32 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { cn } from '@/lib/utils'
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 export function Settings() {
   const { theme, setTheme } = useThemeStore()
   const { t, locale, currency, setLocale, setCurrency } = useI18n()
   const itemCount = useLiveQuery(() => db.items.count(), []) ?? 0
   const [defaultDays, setDefaultDays] = useState('365')
   const [msg, setMsg] = useState('')
+  const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace')
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     getSettings().then((s) => setDefaultDays(String(s.defaultExpectedDays)))
+  }, [])
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault()
+      setDeferredPrompt(e as BeforeInstallPromptEvent)
+    }
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
   async function saveDays() {
@@ -34,28 +50,49 @@ export function Settings() {
   }
 
   async function handleExport() {
-    await downloadExport()
-    setMsg(t('settings.exported'))
+    try {
+      const kind = await downloadExport()
+      setMsg(kind === 'zip' ? t('settings.exportedZip') : t('settings.exportedJson'))
+    } catch {
+      setMsg(t('settings.importFailed'))
+    }
   }
 
-  async function handleImport(file: File | undefined, mode: 'replace' | 'merge') {
+  async function handleImport(file: File | undefined) {
     if (!file) return
     try {
-      const text = await file.text()
-      if (mode === 'replace' && !confirm(t('settings.confirmReplace'))) {
+      if (importMode === 'replace' && !confirm(t('settings.confirmReplace'))) {
         return
       }
-      const result = await importData(text, mode)
+      const result = await importData(file, importMode)
       setMsg(
-        mode === 'replace'
-          ? t('settings.imported', { items: result.items, categories: result.categories })
-          : t('settings.merged', { items: result.items, categories: result.categories }),
+        importMode === 'replace'
+          ? t('settings.imported', {
+              items: result.items,
+              categories: result.categories,
+              images: result.images,
+            })
+          : t('settings.merged', {
+              items: result.items,
+              categories: result.categories,
+              images: result.images,
+            }),
       )
     } catch (e) {
-      const msg = e instanceof Error ? e.message : t('settings.importFailed')
-      setMsg(msg)
+      const raw = e instanceof Error ? e.message : ''
+      setMsg(raw === 'INVALID_BACKUP' ? t('settings.importError') : t('settings.importFailed'))
     }
     if (fileRef.current) fileRef.current.value = ''
+  }
+
+  async function handleInstall() {
+    if (!deferredPrompt) {
+      setMsg(t('settings.installDone'))
+      return
+    }
+    await deferredPrompt.prompt()
+    await deferredPrompt.userChoice
+    setDeferredPrompt(null)
   }
 
   const themes = [
@@ -161,7 +198,20 @@ export function Settings() {
             {t('settings.save')}
           </Button>
         </div>
-        <p className="text-xs text-zinc-400">{t('settings.daysHint', { currency: currencies.find((c) => c.value === currency)?.label ?? currency })}</p>
+        <p className="text-xs text-zinc-400">
+          {t('settings.daysHint', {
+            currency: currencies.find((c) => c.value === currency)?.label ?? currency,
+          })}
+        </p>
+      </Card>
+
+      <Card className="space-y-3">
+        <h3 className="font-medium">{t('settings.install')}</h3>
+        <p className="text-sm text-zinc-500">{t('settings.installHint')}</p>
+        <Button variant="secondary" onClick={handleInstall}>
+          <DownloadCloud className="h-4 w-4" />
+          {t('settings.install')}
+        </Button>
       </Card>
 
       <Card className="space-y-3">
@@ -172,16 +222,32 @@ export function Settings() {
             <Download className="h-4 w-4" />
             {t('settings.export')}
           </Button>
-          <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setImportMode('replace')
+              fileRef.current?.click()
+            }}
+          >
             <Upload className="h-4 w-4" />
             {t('settings.import')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setImportMode('merge')
+              fileRef.current?.click()
+            }}
+          >
+            <Upload className="h-4 w-4" />
+            {t('settings.importMerge')}
           </Button>
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,application/zip,.zip"
             className="hidden"
-            onChange={(e) => handleImport(e.target.files?.[0], 'replace')}
+            onChange={(e) => handleImport(e.target.files?.[0])}
           />
         </div>
       </Card>

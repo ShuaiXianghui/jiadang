@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -10,7 +10,8 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { db } from '@/lib/db'
-import { calcItemMetrics } from '@/lib/calc'
+import { calcDaysHeld, calcItemMetrics } from '@/lib/calc'
+import { categoryLabel } from '@/lib/categories'
 import { deleteImages } from '@/lib/image'
 import { formatDailyCost, formatDate, formatMoney, todayIso } from '@/lib/utils'
 import { useI18n } from '@/i18n'
@@ -35,6 +36,16 @@ export function ItemDetail() {
   const [sellPrice, setSellPrice] = useState('')
   const [sellDate, setSellDate] = useState(todayIso())
   const [busy, setBusy] = useState(false)
+
+  const sellPreview = useMemo(() => {
+    if (!item) return null
+    const price = Number(sellPrice)
+    if (!Number.isFinite(price) || price < 0 || !sellDate) return null
+    const days = calcDaysHeld(item.purchaseDate, sellDate)
+    const pl = price - item.purchasePrice
+    const daily = (item.purchasePrice - price) / days
+    return { pl, daily }
+  }, [item, sellPrice, sellDate])
 
   if (item === undefined) {
     return <p className="text-sm text-zinc-500">{t('detail.loading')}</p>
@@ -73,6 +84,12 @@ export function ItemDetail() {
       updatedAt: Date.now(),
     })
     setBusy(false)
+  }
+
+  function openSell() {
+    setSellPrice('')
+    setSellDate(todayIso())
+    setShowSell(true)
   }
 
   async function handleSell(e: React.FormEvent) {
@@ -149,15 +166,16 @@ export function ItemDetail() {
             <div>
               <h2 className="text-xl font-semibold">{item.name}</h2>
               <p className="text-sm text-zinc-500">
-                {category?.name ?? t('item.uncategorized')} · {t('detail.purchasedOn')} {formatDate(item.purchaseDate, locale)}
+                {categoryLabel(category?.name, t)} · {t('detail.purchasedOn')}{' '}
+                {formatDate(item.purchaseDate, locale)}
               </p>
             </div>
             <StatusBadge status={item.status} />
           </div>
           {item.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {item.tags.map((t) => (
-                <Badge key={t}>{t}</Badge>
+              {item.tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
               ))}
             </div>
           )}
@@ -173,7 +191,9 @@ export function ItemDetail() {
         </Card>
         <Card>
           <p className="text-xs text-zinc-500">{t('detail.daysHeld')}</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{t('detail.daysHeldValue', { days: metrics.daysHeld })}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums">
+            {t('detail.daysHeldValue', { days: metrics.daysHeld })}
+          </p>
         </Card>
         <Card className="col-span-2">
           <p className="text-xs text-zinc-500">
@@ -198,13 +218,17 @@ export function ItemDetail() {
             <span className="text-zinc-500">{t('detail.progress')}</span>
             <span className="tabular-nums">
               {(metrics.progress * 100).toFixed(0)}%
-              <span className="text-zinc-400">{t('detail.progressExpected', { days: item.expectedDays })}</span>
+              <span className="text-zinc-400">
+                {t('detail.progressExpected', { days: item.expectedDays })}
+              </span>
             </span>
           </div>
           <ProgressBar value={metrics.progress} />
           {metrics.progress < 1 && targetDaily != null && (
             <p className="mt-2 text-xs text-zinc-400">
-              {t('detail.moreDaysHint', { days: Math.ceil(item.expectedDays - metrics.daysHeld) })}
+              {t('detail.moreDaysHint', {
+                days: Math.ceil(item.expectedDays - metrics.daysHeld),
+              })}
             </p>
           )}
         </Card>
@@ -220,15 +244,15 @@ export function ItemDetail() {
             </div>
             <div>
               <p className="text-zinc-500">{t('detail.sellDate')}</p>
-              <p className="font-semibold">{item.sellDate ? formatDate(item.sellDate, locale) : ''}</p>
+              <p className="font-semibold">
+                {item.sellDate ? formatDate(item.sellDate, locale) : ''}
+              </p>
             </div>
             <div>
               <p className="text-zinc-500">{t('detail.profitLoss')}</p>
               <p
                 className={`font-semibold tabular-nums ${
-                  (metrics.profitLoss ?? 0) >= 0
-                    ? 'text-emerald-600'
-                    : 'text-red-500'
+                  (metrics.profitLoss ?? 0) >= 0 ? 'text-emerald-600' : 'text-red-500'
                 }`}
               >
                 {formatMoney(metrics.profitLoss ?? 0, currency)}
@@ -260,7 +284,7 @@ export function ItemDetail() {
               <Archive className="h-4 w-4" />
               {t('detail.retire')}
             </Button>
-            <Button onClick={() => setShowSell(true)} disabled={busy}>
+            <Button onClick={openSell} disabled={busy}>
               <Banknote className="h-4 w-4" />
               {t('detail.sell')}
             </Button>
@@ -272,7 +296,7 @@ export function ItemDetail() {
               <RotateCcw className="h-4 w-4" />
               {t('detail.reactivate')}
             </Button>
-            <Button onClick={() => setShowSell(true)} disabled={busy}>
+            <Button onClick={openSell} disabled={busy}>
               <Banknote className="h-4 w-4" />
               {t('detail.sell')}
             </Button>
@@ -290,6 +314,34 @@ export function ItemDetail() {
         <Card>
           <h3 className="mb-3 font-medium">{t('detail.sellRecord')}</h3>
           <form onSubmit={handleSell} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setSellPrice('0')}
+              >
+                {t('detail.sellQuick0')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setSellPrice(String(Math.round((item.purchasePrice / 2) * 100) / 100))
+                }
+              >
+                {t('detail.sellQuickHalf')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setSellDate(todayIso())}
+              >
+                {t('detail.sellToday')}
+              </Button>
+            </div>
             <Input
               id="sellPrice"
               label={t('detail.sellPriceLabel')}
@@ -310,6 +362,14 @@ export function ItemDetail() {
               onChange={(e) => setSellDate(e.target.value)}
               required
             />
+            {sellPreview && (
+              <p className="text-xs text-zinc-500">
+                {t('detail.sellPreview', {
+                  pl: formatMoney(sellPreview.pl, currency),
+                  daily: formatDailyCost(sellPreview.daily, currency),
+                })}
+              </p>
+            )}
             <div className="flex gap-2">
               <Button type="submit" disabled={busy}>
                 {t('detail.confirmSell')}

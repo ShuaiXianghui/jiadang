@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ensureSeedData } from '@/lib/db'
+import { cleanupOrphanImages } from '@/lib/image'
 import { useThemeStore } from '@/stores/theme'
 import { I18nProvider } from '@/i18n'
 import { Layout } from '@/components/Layout'
@@ -17,7 +18,9 @@ export default function App() {
   const initTheme = useThemeStore((s) => s.init)
 
   useEffect(() => {
-    Promise.all([ensureSeedData(), initTheme()]).then(() => setReady(true))
+    Promise.all([ensureSeedData(), initTheme()])
+      .then(() => cleanupOrphanImages().catch(() => 0))
+      .then(() => setReady(true))
   }, [initTheme])
 
   if (!ready) {

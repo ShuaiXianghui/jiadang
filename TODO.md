@@ -1,23 +1,23 @@
 # TODO
 
-## Phase A — 国际化基础工程
+## Done
+- [x] 国际化（zh-CN / en-US）+ 多币种 + 浏览器语言默认
+- [x] GitHub Pages 部署 + Cloudflare Web Analytics 钩子
+- [x] ZIP 备份含图片；JSON 兼容旧备份
+- [x] 默认分类 i18n 展示（DB 仍存中文 canonical name）
+- [x] 在役成本文案澄清（非市值）
+- [x] PWA 可安装
+- [x] ItemForm：react-hook-form + zod
+- [x] 卖出快捷价 / 今日 / 预览盈亏
+- [x] 列表 memo + 指标一次计算
+- [x] 空状态 onboarding 提示
+- [x] 孤儿图片清理 + schemaVersion
+- [x] vitest：calc / categories / itemSchema
 
-- [ ] 提取文案：`zh-CN.json` + `en-US.json`，共约 60 条
-- [ ] 加 `useI18n()` hook 切换语言
-- [ ] 设置页加"语言"选项（中文 / English）
-- [ ] 货币增加 USD / EUR / GBP / JPY 切换
-- [ ] 日期格式跟随语言（zh：2026-07-17 / en：Jul 17, 2026）
+## Growth
+- [ ] Reddit 发帖（草稿见 `REDDIT.md`）
+- [ ] 配置 `VITE_CF_BEACON_TOKEN` 后重新部署
 
-## Phase B — 海外验证
-
-- [x] 部署到 GitHub Pages（含国际化）
-- [x] 首次访问按浏览器语言默认 EN/中文，货币跟随 USD/CNY
-- [x] Cloudflare Web Analytics 接入（需配置 `VITE_CF_BEACON_TOKEN`）
-- [x] Reddit 软文草稿见 `REDDIT.md`
-- [ ] 实际发帖（r/BuyItForLife, r/minimalism, r/Frugal）
-- [ ] 在 Cloudflare 创建站点并填入 token 后重新部署
-
-## Phase C — 有需求再做
-
-- [ ] React Native 或 Tauri Mobile 打包 iOS
-- [ ] App Store 上架，1-3 美元买断
+## Later
+- [ ] React Native / Tauri Mobile
+- [ ] App Store 上架

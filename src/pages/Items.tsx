@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Search } from 'lucide-react'
 import { db } from '@/lib/db'
 import { calcItemMetrics } from '@/lib/calc'
+import { categoryLabel } from '@/lib/categories'
 import type { ItemStatus, SortField } from '@/types'
 import { useI18n } from '@/i18n'
 import { ItemCard } from '@/components/ItemCard'
@@ -42,7 +43,7 @@ export function Items() {
   const [sortAsc, setSortAsc] = useState(false)
 
   const filtered = useMemo(() => {
-    let list = [...items]
+    let list = items
     if (status !== 'all') list = list.filter((i) => i.status === status)
     if (categoryId !== 'all') list = list.filter((i) => i.categoryId === categoryId)
     if (keyword.trim()) {
@@ -50,35 +51,34 @@ export function Items() {
       list = list.filter(
         (i) =>
           i.name.toLowerCase().includes(k) ||
-          i.tags.some((t) => t.toLowerCase().includes(k)) ||
+          i.tags.some((tag) => tag.toLowerCase().includes(k)) ||
           (i.note ?? '').toLowerCase().includes(k),
       )
     }
 
-    list.sort((a, b) => {
-      const ma = calcItemMetrics(a)
-      const mb = calcItemMetrics(b)
+    const withMetrics = list.map((item) => ({ item, metrics: calcItemMetrics(item) }))
+    withMetrics.sort((a, b) => {
       let cmp = 0
       switch (sortField) {
         case 'dailyCost':
-          cmp = ma.dailyCost - mb.dailyCost
+          cmp = a.metrics.dailyCost - b.metrics.dailyCost
           break
         case 'purchasePrice':
-          cmp = a.purchasePrice - b.purchasePrice
+          cmp = a.item.purchasePrice - b.item.purchasePrice
           break
         case 'purchaseDate':
-          cmp = a.purchaseDate.localeCompare(b.purchaseDate)
+          cmp = a.item.purchaseDate.localeCompare(b.item.purchaseDate)
           break
         case 'daysHeld':
-          cmp = ma.daysHeld - mb.daysHeld
+          cmp = a.metrics.daysHeld - b.metrics.daysHeld
           break
         case 'name':
-          cmp = a.name.localeCompare(b.name)
+          cmp = a.item.name.localeCompare(b.item.name)
           break
       }
       return sortAsc ? cmp : -cmp
     })
-    return list
+    return withMetrics.map((x) => x.item)
   }, [items, status, categoryId, keyword, sortField, sortAsc])
 
   return (
@@ -133,7 +133,7 @@ export function Items() {
             <option value="all">{t('items.allCategories')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {categoryLabel(c.name, t)}
               </option>
             ))}
           </select>

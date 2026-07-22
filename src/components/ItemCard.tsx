@@ -1,12 +1,20 @@
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import type { Category, Item } from '@/types'
 import { calcItemMetrics } from '@/lib/calc'
+import { categoryLabel } from '@/lib/categories'
 import { formatDailyCost, formatMoney } from '@/lib/utils'
 import { useI18n } from '@/i18n'
 import { ItemImage } from './ItemImage'
 import { StatusBadge } from './ui/Badge'
 
-export function ItemCard({ item, category }: { item: Item; category?: Category }) {
+export const ItemCard = memo(function ItemCard({
+  item,
+  category,
+}: {
+  item: Item
+  category?: Category
+}) {
   const metrics = calcItemMetrics(item)
   const { t, currency } = useI18n()
 
@@ -30,7 +38,7 @@ export function ItemCard({ item, category }: { item: Item; category?: Category }
           <StatusBadge status={item.status} />
         </div>
         <p className="mt-0.5 text-xs text-zinc-500">
-          {category?.name ?? t('item.uncategorized')} · {t('item.daysHeld', { count: metrics.daysHeld })}
+          {categoryLabel(category?.name, t)} · {t('item.daysHeld', { count: metrics.daysHeld })}
         </p>
         <div className="mt-2 flex items-end justify-between">
           <div>
@@ -45,4 +53,4 @@ export function ItemCard({ item, category }: { item: Item; category?: Category }
       </div>
     </Link>
   )
-}
+})

@@ -1,4 +1,4 @@
-/** 名称关键词 → 推荐分类名（六大类） */
+/** 名称关键词 → 推荐分类名（六大类，DB 存中文 canonical name） */
 const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
   {
     category: '数码',
@@ -10,6 +10,7 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '手表', '手环', 'iwatch', 'watch',
       '游戏', '手柄', 'switch', 'ps5', 'xbox', 'steam',
       '充电器', '充电宝', '数据线', '硬盘', 'u盘', 'ssd', '路由', '拓展坞',
+      'phone', 'laptop', 'tablet', 'camera', 'headphone', 'monitor', 'keyboard',
     ],
   },
   {
@@ -20,6 +21,7 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '包', '背包', '双肩', '手提包', '钱包', '腰带', '围巾', '帽子', '眼镜', '墨镜',
       '化妆', '护肤', '口红', '洗发水', '剃须刀',
       '项链', '手链', '戒指', '耳环', '珠宝',
+      'shirt', 'shoes', 'jacket', 'bag', 'wallet',
     ],
   },
   {
@@ -30,6 +32,7 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '锅', '碗', '餐具', '刀具', '杯', '水壶',
       '床', '床垫', '枕头', '被子', '四件套', '收纳',
       '灯', '台灯', '灯具', '落地灯',
+      'sofa', 'fridge', 'lamp', 'bed', 'desk',
     ],
   },
   {
@@ -40,6 +43,7 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '健身', '哑铃', '跑步机', '瑜伽', '运动', '球拍', '篮球', '足球',
       '帐篷', '露营', '登山', '睡袋', '户外', '钓鱼',
       '行李箱', '拉杆箱', '旅行箱',
+      'bike', 'car', 'gym', 'tent', 'luggage',
     ],
   },
   {
@@ -50,6 +54,7 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '黄金', '金条', '金币', '白银', '外币',
       '茅台', '酒', '白酒', '红酒', '茶叶', '普洱',
       '吉他', '钢琴', '小提琴', '乐器',
+      'collectible', 'figure', 'gold', 'wine',
     ],
   },
   {
@@ -60,9 +65,18 @@ const CATEGORY_RULES: { category: string; keywords: string[] }[] = [
       '工具', '电钻', '扳手',
       '血压', '体温计', '按摩', '药箱',
       '会员', '软件', '域名', '订阅',
+      'book', 'pet', 'tool', 'software',
     ],
   },
 ]
+
+export const DEFAULT_CATEGORY_NAMES = ['数码', '服饰', '家居', '出行', '收藏', '其他'] as const
+
+export type DefaultCategoryName = (typeof DEFAULT_CATEGORY_NAMES)[number]
+
+export function isDefaultCategoryName(name: string): name is DefaultCategoryName {
+  return (DEFAULT_CATEGORY_NAMES as readonly string[]).includes(name)
+}
 
 /** 根据物品名称推荐分类名 */
 export function suggestCategoryName(name: string): string | null {
@@ -84,9 +98,18 @@ export function suggestCategoryName(name: string): string | null {
 }
 
 /** 分类展示分组（六大类扁平展示） */
-export const CATEGORY_GROUPS: { title: string; names: string[] }[] = [
+export const CATEGORY_GROUPS: { titleKey: string; names: string[] }[] = [
   {
-    title: '全部分类',
-    names: ['数码', '服饰', '家居', '出行', '收藏', '其他'],
+    titleKey: 'category.全部分类',
+    names: [...DEFAULT_CATEGORY_NAMES],
   },
 ]
+
+/** 展示名：默认六大类走 i18n，自定义原样 */
+export function categoryLabel(name: string | undefined, t: (key: string) => string): string {
+  if (!name) return t('item.uncategorized')
+  if (isDefaultCategoryName(name)) {
+    return t(`category.${name}`)
+  }
+  return name
+}

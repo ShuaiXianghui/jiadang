@@ -42,6 +42,8 @@ export interface AppSettings {
   language: 'zh-CN' | 'en-US'
   theme: 'light' | 'dark' | 'system'
   defaultExpectedDays: number
+  /** 本地数据迁移版本，见 db.ts SCHEMA_VERSION */
+  schemaVersion?: number
 }
 
 export interface ItemMetrics {

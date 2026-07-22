@@ -2,6 +2,9 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { AppSettings, Category, Item, ItemImage } from '@/types'
 import { generateId } from './utils'
 
+/** 本地 schema / 数据迁移版本 */
+export const SCHEMA_VERSION = 2
+
 /** 六大类 */
 export const DEFAULT_CATEGORIES: Omit<Category, 'id' | 'createdAt'>[] = [
   { name: '数码', icon: 'smartphone', sort: 0 },
@@ -65,6 +68,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: 'zh-CN',
   theme: 'system',
   defaultExpectedDays: 365,
+  schemaVersion: SCHEMA_VERSION,
 }
 
 class JiadangDB extends Dexie {
@@ -172,9 +176,9 @@ async function runSeedData(): Promise<void> {
         ...DEFAULT_SETTINGS,
         language: browser.language,
         currency: browser.currency,
+        schemaVersion: SCHEMA_VERSION,
       })
     } else {
-      // 旧数据缺 language 时按浏览器补全一次
       const patch: Partial<AppSettings> = {}
       if (!settings.language) {
         const browser = detectBrowserDefaults()
@@ -182,6 +186,9 @@ async function runSeedData(): Promise<void> {
         if (!settings.currency || settings.currency === 'CNY') {
           patch.currency = browser.currency
         }
+      }
+      if ((settings.schemaVersion ?? 0) < SCHEMA_VERSION) {
+        patch.schemaVersion = SCHEMA_VERSION
       }
       if (Object.keys(patch).length > 0) {
         await db.settings.put({ ...settings, ...patch, id: 'main' })

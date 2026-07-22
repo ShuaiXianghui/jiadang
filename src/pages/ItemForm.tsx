@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ImagePlus, X } from 'lucide-react'
 import { db, getSettings } from '@/lib/db'
 import { saveImage, deleteImages } from '@/lib/image'
-import { suggestCategoryName } from '@/lib/categories'
+import { categoryLabel, suggestCategoryName } from '@/lib/categories'
 import { suggestThumbKey } from '@/lib/thumbnails'
+import { createItemSchema, type ItemFormValues } from '@/lib/itemSchema'
 import { generateId, todayIso } from '@/lib/utils'
 import type { Item } from '@/types'
 import { useI18n } from '@/i18n'
@@ -25,64 +28,94 @@ export function ItemForm() {
   const existing = useLiveQuery(() => (id ? db.items.get(id) : undefined), [id])
   const { t } = useI18n()
 
-  const [name, setName] = useState('')
-  const [purchasePrice, setPurchasePrice] = useState('')
-  const [purchaseDate, setPurchaseDate] = useState(todayIso())
-  const [categoryId, setCategoryId] = useState('')
-  const [tags, setTags] = useState('')
-  const [note, setNote] = useState('')
-  const [expectedDays, setExpectedDays] = useState('365')
   const [imageIds, setImageIds] = useState<string[]>([])
   const [newImageIds, setNewImageIds] = useState<string[]>([])
   const [thumbKey, setThumbKey] = useState('package')
   const [thumbManual, setThumbManual] = useState(false)
   const [categoryManual, setCategoryManual] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [formError, setFormError] = useState('')
+
+  const schema = useMemo(
+    () =>
+      createItemSchema({
+        nameRequired: t('form.nameRequired'),
+        invalidPrice: t('form.invalidPrice'),
+        dateRequired: t('form.dateRequired'),
+        categoryRequired: t('form.categoryRequired'),
+        invalidDays: t('form.invalidDays'),
+      }),
+    [t],
+  )
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ItemFormValues>({
+    // zod 4 + RHF 类型推断过深会导致 tsc 卡死，运行时校验仍走 zod
+    resolver: zodResolver(schema) as never,
+    defaultValues: {
+      name: '',
+      purchasePrice: '',
+      purchaseDate: todayIso(),
+      categoryId: '',
+      expectedDays: '365',
+      tags: '',
+      note: '',
+    },
+  })
+
+  const nameValue = watch('name')
+  const categoryId = watch('categoryId')
 
   useEffect(() => {
     if (isEdit && existing) {
-      setName(existing.name)
-      setPurchasePrice(String(existing.purchasePrice))
-      setPurchaseDate(existing.purchaseDate)
-      setCategoryId(existing.categoryId)
-      setTags(existing.tags.join(', '))
-      setNote(existing.note ?? '')
-      setExpectedDays(String(existing.expectedDays))
+      reset({
+        name: existing.name,
+        purchasePrice: String(existing.purchasePrice),
+        purchaseDate: existing.purchaseDate,
+        categoryId: existing.categoryId,
+        expectedDays: String(existing.expectedDays),
+        tags: existing.tags.join(', '),
+        note: existing.note ?? '',
+      })
       setImageIds(existing.imageIds)
       setThumbKey(existing.thumbKey || suggestThumbKey(existing.name))
       setThumbManual(Boolean(existing.thumbKey))
       setCategoryManual(true)
     }
-  }, [isEdit, existing])
+  }, [isEdit, existing, reset])
 
   useEffect(() => {
     if (!isEdit && categories.length > 0 && !categoryId) {
-      setCategoryId(categories[0].id)
+      setValue('categoryId', categories[0].id)
     }
-  }, [isEdit, categories, categoryId])
+  }, [isEdit, categories, categoryId, setValue])
 
-  function applyNameSuggestions(v: string) {
-    setName(v)
+  useEffect(() => {
+    if (!isEdit) {
+      getSettings().then((s) => setValue('expectedDays', String(s.defaultExpectedDays)))
+    }
+  }, [isEdit, setValue])
+
+  function onNameChange(v: string) {
+    setValue('name', v, { shouldValidate: true })
     if (!thumbManual) setThumbKey(suggestThumbKey(v))
     if (!isEdit && !categoryManual) {
       const suggested = suggestCategoryName(v)
       if (suggested) {
         const cat = categories.find((c) => c.name === suggested)
-        if (cat) setCategoryId(cat.id)
+        if (cat) setValue('categoryId', cat.id)
       }
     }
   }
 
-  useEffect(() => {
-    if (!isEdit) {
-      getSettings().then((s) => setExpectedDays(String(s.defaultExpectedDays)))
-    }
-  }, [isEdit])
-
   async function handleImagePick(files: FileList | null) {
     if (!files?.length) return
-    setError('')
+    setFormError('')
     try {
       const ids: string[] = []
       for (const file of Array.from(files)) {
@@ -93,7 +126,7 @@ export function ItemForm() {
       setImageIds((prev) => [...prev, ...ids])
       setNewImageIds((prev) => [...prev, ...ids])
     } catch {
-      setError(t('form.imageError'))
+      setFormError(t('form.imageError'))
     }
   }
 
@@ -105,50 +138,27 @@ export function ItemForm() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    const price = Number(purchasePrice)
-    const days = Number(expectedDays)
-    if (!name.trim()) {
-      setError(t('form.nameRequired'))
-      return
-    }
-    if (!Number.isFinite(price) || price < 0) {
-      setError(t('form.invalidPrice'))
-      return
-    }
-    if (!purchaseDate) {
-      setError(t('form.dateRequired'))
-      return
-    }
-    if (!categoryId) {
-      setError(t('form.categoryRequired'))
-      return
-    }
-    if (!Number.isFinite(days) || days < 1) {
-      setError(t('form.invalidDays'))
-      return
-    }
+  async function onSubmit(values: ItemFormValues) {
+    setFormError('')
+    const price = Number(values.purchasePrice)
+    const days = Number(values.expectedDays)
+    const now = Date.now()
+    const tagList = values.tags
+      .split(/[,，、\s]+/)
+      .map((x) => x.trim())
+      .filter(Boolean)
 
-    setSaving(true)
     try {
-      const now = Date.now()
-      const tagList = tags
-        .split(/[,，、\s]+/)
-        .map((t) => t.trim())
-        .filter(Boolean)
-
       if (isEdit && id && existing) {
         const removed = existing.imageIds.filter((x) => !imageIds.includes(x))
         if (removed.length) await deleteImages(removed)
         await db.items.update(id, {
-          name: name.trim(),
+          name: values.name.trim(),
           purchasePrice: price,
-          purchaseDate,
-          categoryId,
+          purchaseDate: values.purchaseDate,
+          categoryId: values.categoryId,
           tags: tagList,
-          note: note.trim() || undefined,
+          note: values.note.trim() || undefined,
           imageIds,
           thumbKey,
           expectedDays: days,
@@ -158,12 +168,12 @@ export function ItemForm() {
       } else {
         const item: Item = {
           id: generateId(),
-          name: name.trim(),
+          name: values.name.trim(),
           purchasePrice: price,
-          purchaseDate,
-          categoryId,
+          purchaseDate: values.purchaseDate,
+          categoryId: values.categoryId,
           tags: tagList,
-          note: note.trim() || undefined,
+          note: values.note.trim() || undefined,
           imageIds,
           thumbKey,
           expectedDays: days,
@@ -175,9 +185,7 @@ export function ItemForm() {
         navigate(`/items/${item.id}`)
       }
     } catch {
-      setError(t('form.saveFailed'))
-    } finally {
-      setSaving(false)
+      setFormError(t('form.saveFailed'))
     }
   }
 
@@ -200,14 +208,14 @@ export function ItemForm() {
       </div>
 
       <Card>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">{t('form.image')}</p>
             <div className="flex flex-wrap gap-2">
               {imageIds.length === 0 && (
                 <ItemImage
                   thumbKey={thumbKey}
-                  name={name}
+                  name={nameValue}
                   className="h-20 w-20 rounded-xl"
                   alt={t('form.preview')}
                 />
@@ -241,10 +249,10 @@ export function ItemForm() {
           <Input
             id="name"
             label={t('form.name')}
-            value={name}
-            onChange={(e) => applyNameSuggestions(e.target.value)}
+            value={nameValue}
+            onChange={(e) => onNameChange(e.target.value)}
             placeholder={t('form.namePlaceholder')}
-            required
+            error={errors.name?.message}
           />
 
           <ThumbPicker
@@ -261,19 +269,17 @@ export function ItemForm() {
               type="number"
               min={0}
               step="0.01"
-              value={purchasePrice}
-              onChange={(e) => setPurchasePrice(e.target.value)}
               placeholder={t('form.pricePlaceholder')}
-              required
+              error={errors.purchasePrice?.message}
+              {...register('purchasePrice')}
             />
             <Input
               id="date"
               label={t('form.purchaseDate')}
               type="date"
-              value={purchaseDate}
               max={todayIso()}
-              onChange={(e) => setPurchaseDate(e.target.value)}
-              required
+              error={errors.purchaseDate?.message}
+              {...register('purchaseDate')}
             />
           </div>
           <Select
@@ -281,38 +287,42 @@ export function ItemForm() {
             label={t('form.category')}
             value={categoryId}
             onChange={(e) => {
-              setCategoryId(e.target.value)
+              setValue('categoryId', e.target.value, { shouldValidate: true })
               setCategoryManual(true)
             }}
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            options={categories.map((c) => ({
+              value: c.id,
+              label: categoryLabel(c.name, t),
+            }))}
+            error={errors.categoryId?.message}
           />
           <Input
             id="expectedDays"
             label={t('form.expectedDays')}
             type="number"
             min={1}
-            value={expectedDays}
-            onChange={(e) => setExpectedDays(e.target.value)}
+            error={errors.expectedDays?.message}
+            {...register('expectedDays')}
           />
           <Input
             id="tags"
             label={t('form.tags')}
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
             placeholder={t('form.tagsPlaceholder')}
+            {...register('tags')}
           />
           <Textarea
             id="note"
             label={t('form.note')}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
             placeholder={t('form.notePlaceholder')}
+            {...register('note')}
           />
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {(formError || errors.root) && (
+            <p className="text-sm text-red-500">{formError || errors.root?.message}</p>
+          )}
 
-          <Button type="submit" className="w-full" disabled={saving}>
-            {saving ? t('form.saving') : isEdit ? t('form.saveEdit') : t('form.saveAdd')}
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? t('form.saving') : isEdit ? t('form.saveEdit') : t('form.saveAdd')}
           </Button>
         </form>
       </Card>

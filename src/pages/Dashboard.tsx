@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -15,6 +16,7 @@ import {
   calcTodayTotalDaily,
   countByStatus,
 } from '@/lib/calc'
+import { categoryLabel } from '@/lib/categories'
 import { formatDailyCost, formatMoney } from '@/lib/utils'
 import { useI18n } from '@/i18n'
 import { Card } from '@/components/ui/Card'
@@ -29,26 +31,39 @@ export function Dashboard() {
   const categories = useLiveQuery(() => db.categories.orderBy('sort').toArray(), []) ?? []
   const { t, currency } = useI18n()
 
-  const netWorth = calcNetWorth(items)
-  const todayDaily = calcTodayTotalDaily(items)
-  const statusCount = countByStatus(items)
-  const activeItems = items.filter((i) => i.status === 'active')
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories],
+  )
 
-  const categoryMap = new Map(categories.map((c) => [c.id, c]))
-  const catStats = categories
-    .map((cat) => {
-      const catItems = activeItems.filter((i) => i.categoryId === cat.id)
-      const total = catItems.reduce((s, i) => s + i.purchasePrice, 0)
-      return { name: cat.name, value: total, count: catItems.length }
-    })
-    .filter((c) => c.value > 0)
+  const { netWorth, todayDaily, statusCount, catStats, best, worst, recent } = useMemo(() => {
+    const active = items.filter((i) => i.status === 'active')
+    const ranked = active
+      .map((item) => ({ item, metrics: calcItemMetrics(item) }))
+      .sort((a, b) => a.metrics.dailyCost - b.metrics.dailyCost)
 
-  const ranked = [...activeItems]
-    .map((item) => ({ item, metrics: calcItemMetrics(item) }))
-    .sort((a, b) => a.metrics.dailyCost - b.metrics.dailyCost)
+    const stats = categories
+      .map((cat) => {
+        const catItems = active.filter((i) => i.categoryId === cat.id)
+        const total = catItems.reduce((s, i) => s + i.purchasePrice, 0)
+        return {
+          name: categoryLabel(cat.name, t),
+          value: total,
+          count: catItems.length,
+        }
+      })
+      .filter((c) => c.value > 0)
 
-  const best = ranked.slice(0, 3)
-  const worst = [...ranked].reverse().slice(0, 3)
+    return {
+      netWorth: calcNetWorth(items),
+      todayDaily: calcTodayTotalDaily(items),
+      statusCount: countByStatus(items),
+      catStats: stats,
+      best: ranked.slice(0, 3),
+      worst: [...ranked].reverse().slice(0, 3),
+      recent: [...active].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4),
+    }
+  }, [items, categories, t])
 
   if (items.length === 0) {
     return (
@@ -56,12 +71,19 @@ export function Dashboard() {
         title={t('dashboard.emptyTitle')}
         description={t('dashboard.emptyDesc')}
         action={
-          <Link to="/items/new">
-            <Button>
-              <Plus className="h-4 w-4" />
-              {t('dashboard.addItem')}
-            </Button>
-          </Link>
+          <div className="flex w-full max-w-sm flex-col items-center gap-4">
+            <ul className="w-full space-y-2 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+              <li>· {t('dashboard.emptyTip1')}</li>
+              <li>· {t('dashboard.emptyTip2')}</li>
+              <li>· {t('dashboard.emptyTip3')}</li>
+            </ul>
+            <Link to="/items/new">
+              <Button>
+                <Plus className="h-4 w-4" />
+                {t('dashboard.addItem')}
+              </Button>
+            </Link>
+          </div>
         }
       />
     )
@@ -83,13 +105,14 @@ export function Dashboard() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white border-0">
+        <Card className="border-0 bg-gradient-to-br from-emerald-600 to-emerald-700 text-white">
           <div className="flex items-center gap-2 text-emerald-100">
             <Wallet className="h-4 w-4" />
             <span className="text-sm">{t('dashboard.netWorth')}</span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums">{formatMoney(netWorth, currency)}</p>
-          <p className="mt-1 text-xs text-emerald-100">{t('dashboard.activeCount', { count: statusCount.active })}</p>
+          <p className="mt-1 text-xs text-emerald-100">{t('dashboard.netWorthHint')}</p>
+          <p className="mt-0.5 text-xs text-emerald-100/80">{t('dashboard.activeCount', { count: statusCount.active })}</p>
         </Card>
         <Card>
           <div className="flex items-center gap-2 text-zinc-500">
@@ -225,16 +248,13 @@ export function Dashboard() {
           </Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {[...activeItems]
-            .sort((a, b) => b.updatedAt - a.updatedAt)
-            .slice(0, 4)
-            .map((item) => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                category={categoryMap.get(item.categoryId)}
-              />
-            ))}
+          {recent.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              category={categoryMap.get(item.categoryId)}
+            />
+          ))}
         </div>
       </div>
     </div>
