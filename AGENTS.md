@@ -26,8 +26,10 @@ React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + Dexie (IndexedDB) + vite-plugi
 - UI primitives only in `src/components/ui/`
 
 ### Routing / deploy / PWA
-- `HashRouter` required: `base: '/jiadang/'` for GitHub Pages
-- Push `main` → `.github/workflows/deploy.yml` (Node 22.12)
+- `HashRouter` required: `base: '/jiadang/'` (GitHub Pages and `shuaibox.com/jiadang/`)
+- Push `main` → `.github/workflows/deploy.yml` (GitHub Pages) and `deploy-vps.yml` (rsync to `shuaibox.com`)
+- VPS deploy needs GitHub secret `DEPLOY_SSH_KEY`; host `47.237.163.78`, path `/var/www/jiadang/`
+- Portal homepage is `portal/index.html` → `/var/www/portal/`
 - Optional `VITE_CF_BEACON_TOKEN` → `src/lib/analytics.ts`
 - PWA via `vite-plugin-pwa` (manifest + workbox); icons in `public/pwa-*.png`
 

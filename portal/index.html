@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="ShuaiBox 工具盒：家当记账、思维导图与个人想法" />
+    <meta name="theme-color" content="#059669" />
+    <title>ShuaiBox · 工具盒</title>
+    <style>
+      :root {
+        --bg: #fafafa;
+        --fg: #18181b;
+        --muted: #71717a;
+        --card: #ffffff;
+        --line: #e4e4e7;
+        --brand: #059669;
+        --brand-fg: #ecfdf5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #09090b;
+          --fg: #fafafa;
+          --muted: #a1a1aa;
+          --card: #18181b;
+          --line: #27272a;
+          --brand: #34d399;
+          --brand-fg: #022c22;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+      }
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          'PingFang SC',
+          'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 3rem 1.25rem 4rem;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.75rem;
+        background: var(--brand);
+        color: var(--brand-fg);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      h1 {
+        margin: 1rem 0 0.35rem;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .lead {
+        margin: 0 0 2rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+      .grid {
+        display: grid;
+        gap: 0.75rem;
+      }
+      a.card,
+      .card {
+        display: block;
+        padding: 1.1rem 1.15rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+        text-decoration: none;
+        color: inherit;
+      }
+      a.card:hover {
+        border-color: var(--brand);
+      }
+      .card h2 {
+        margin: 0 0 0.3rem;
+        font-size: 1.05rem;
+        font-weight: 650;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .badge {
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+      }
+      .badge.on {
+        color: var(--brand);
+        border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+      }
+      footer {
+        margin-top: 2.5rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">盒</div>
+      <h1>ShuaiBox</h1>
+      <p class="lead">自己用的小工具。数据在你的设备上，不用注册。</p>
+      <div class="grid">
+        <a class="card" href="/jiadang/">
+          <div class="row">
+            <h2>家当</h2>
+            <span class="badge on">可用</span>
+          </div>
+          <p>录入物品，算清日均成本，卖出后复盘盈亏。</p>
+        </a>
+        <a class="card" href="/mindmap/">
+          <div class="row">
+            <h2>思维导图</h2>
+            <span class="badge on">可用</span>
+          </div>
+          <p>本地优先的导图：导入大纲、分享链接、数据在浏览器里。</p>
+        </a>
+        <div class="card">
+          <div class="row">
+            <h2>想法</h2>
+            <span class="badge">即将上线</span>
+          </div>
+          <p>随手记下还没做成工具的念头。</p>
+        </div>
+      </div>
+      <footer>shuaibox.com</footer>
+    </main>
+  </body>
+</html>

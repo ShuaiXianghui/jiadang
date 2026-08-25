@@ -1,0 +1,50 @@
+name: 部署到 ShuaiBox
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_CF_BEACON_TOKEN: ${{ secrets.VITE_CF_BEACON_TOKEN }}
+
+      - uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Trust host key
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          cp .github/known_hosts ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Rsync to server
+        run: |
+          rsync -avz --delete --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
+            dist/ root@47.237.163.78:/var/www/jiadang/
+          if [ -f portal/index.html ]; then
+            rsync -avz --chmod=Fu=rw,Fgo=r \
+              portal/index.html root@47.237.163.78:/var/www/portal/index.html
+          fi
+          ssh root@47.237.163.78 \
+            'chown -R caddy:caddy /var/www/jiadang /var/www/portal/index.html'
